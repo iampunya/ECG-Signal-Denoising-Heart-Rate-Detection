@@ -1,0 +1,77 @@
+import wfdb
+import matplotlib.pyplot as plt
+from scipy.signal import butter, filtfilt
+import wfdb
+import matplotlib.pyplot as plt
+from scipy.signal import find_peaks
+import numpy as np
+
+# Load ECG record
+record = wfdb.rdrecord('100', pn_dir='mitdb')
+
+# Extract signal
+signal = record.p_signal[:, 0]
+
+# Plot first 2000 samples
+plt.figure(figsize=(12,4))
+plt.plot(signal[:2000])
+
+plt.title("Raw ECG Signal")
+plt.xlabel("Samples")
+plt.ylabel("Amplitude")
+
+plt.show()
+fs = record.fs
+print(fs)
+
+record = wfdb.rdrecord('100', pn_dir='mitdb')
+
+signal = record.p_signal[:,0]
+fs = record.fs
+
+# Bandpass filter
+lowcut = 0.5
+highcut = 40
+
+nyquist = 0.5 * fs
+
+low = lowcut / nyquist
+high = highcut / nyquist
+
+b, a = butter(4, [low, high], btype='band')
+
+filtered_signal = filtfilt(b, a, signal)
+
+# Plot
+plt.figure(figsize=(15,5))
+
+plt.subplot(2,1,1)
+plt.plot(signal[:2000])
+plt.title("Raw ECG")
+
+plt.subplot(2,1,2)
+plt.plot(filtered_signal[:2000])
+plt.title("Filtered ECG")
+
+plt.tight_layout()
+plt.show()
+peaks, _ = find_peaks(
+    filtered_signal,
+    distance=150,
+    height=0.5
+)
+plt.figure(figsize=(15,5))
+
+plt.plot(filtered_signal[:2000])
+plt.plot(peaks[:20],
+         filtered_signal[peaks[:20]],
+         "ro")
+
+plt.title("R-Peak Detection")
+plt.show()
+rr_intervals = np.diff(peaks)
+rr_seconds = rr_intervals / fs
+heart_rate = 60 / rr_seconds
+avg_bpm = np.mean(heart_rate)
+
+print(f"Average BPM: {avg_bpm:.2f}")
